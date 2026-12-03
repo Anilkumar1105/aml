@@ -4,3 +4,123 @@
 
 /* Registration deadline countdown */
 .deadline-card{max-width:590px;padding:20px 22px;border:1px solid rgba(231,189,97,.38);border-radius:16px;background:linear-gradient(135deg,rgba(16,37,29,.96),rgba(7,19,15,.96));box-shadow:0 14px 38px rgba(0,0,0,.22)}.deadline-heading{font:800 clamp(1.55rem,4vw,2.2rem) 'Barlow Condensed';text-transform:uppercase;margin:7px 0 13px}.countdown-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.countdown-unit{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:78px;border-radius:10px;background:rgba(231,189,97,.09);border:1px solid rgba(231,189,97,.2)}.countdown-unit strong{font:800 clamp(1.8rem,5vw,2.5rem)/1 'Barlow Condensed';color:var(--gold);font-variant-numeric:tabular-nums}.countdown-unit span{font-size:.72rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-top:7px}.deadline-note{font-size:.85rem;color:var(--muted);margin-top:12px}@media(max-width:420px){.deadline-card{padding:16px 12px}.countdown-grid{gap:6px}.countdown-unit{min-height:68px}.countdown-unit span{font-size:.62rem;letter-spacing:.6px}}
+
+
+/* MOBILE-FIRST RESPONSIVE LAYER — public pages + admin app */
+html { scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
+body { min-width:320px; overflow-x:hidden; }
+img, video, canvas, svg { max-width:100%; }
+button, .btn, input, select, textarea { touch-action:manipulation; }
+.form-control, .form-select { min-height:48px; font-size:16px; }
+.btn { min-height:44px; display:inline-flex; align-items:center; justify-content:center; }
+.navbar-toggler { min-width:44px; min-height:44px; }
+.nav-link { padding:.7rem .8rem; }
+.panel, .deadline-card { min-width:0; width:100%; }
+.player-card { height:100%; }
+.admin-nav-links { display:flex; flex-direction:column; gap:5px; }
+.sidebar a { min-height:44px; display:flex; align-items:center; }
+.admin-filters { display:grid; grid-template-columns:minmax(180px,1fr) minmax(140px,190px) auto; gap:10px; width:min(100%,720px); }
+.admin-filters > * { min-width:0; }
+#adminApp > .navbar { position:sticky; top:0; z-index:1030; }
+#adminApp main, #adminApp section { min-width:0; }
+#adminApp section { scroll-margin-top:88px; }
+#adminApp .table-responsive { border-radius:12px; }
+#adminApp .table { margin-bottom:0; }
+#adminApp .table thead th { white-space:nowrap; }
+#adminApp .modal-dialog { max-width:min(900px,calc(100% - 2rem)); }
+#playerModalActions { flex-wrap:wrap; gap:8px; }
+#playerModalActions .btn { flex:1 1 auto; }
+#adminEmail { max-width:34vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#registrationForm { padding:clamp(16px,3vw,26px); }
+#registrationForm .form-check { min-height:44px; display:flex; align-items:flex-start; gap:8px; }
+#registrationForm .form-check-input { flex:0 0 auto; width:1.2em; height:1.2em; margin-top:.15em; }
+#registrationForm .form-check-label { line-height:1.5; }
+.qr-preview { max-width:100%; }
+@media (max-width:991.98px) {
+ .hero { min-height:auto; padding:76px 0 64px; }
+ .display-title { max-width:100%; }
+ .section { padding:58px 0; }
+ .sidebar { border-right:0; border-bottom:1px solid var(--line); min-height:0; padding:10px 12px !important; }
+ .admin-nav-links { flex-direction:row; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:thin; padding-bottom:3px; }
+ .sidebar a { flex:0 0 auto; white-space:nowrap; padding:10px 13px; }
+}
+@media (max-width:767.98px) {
+ body { font-size:15px; }
+ .container, .container-fluid { --bs-gutter-x:1.1rem; }
+ .navbar .container, .navbar .container-fluid { padding-left:14px; padding-right:14px; }
+ .brand { font-size:1.05rem; letter-spacing:.6px; }
+ .navbar-collapse { padding:10px 0 14px; }
+ .navbar-nav { align-items:stretch !important; gap:2px !important; }
+ .navbar-nav .btn { width:100%; margin:6px 0 0 !important; }
+ .hero { min-height:0; padding:64px 0 48px; }
+ .hero:after { right:-7%; bottom:-20px; font-size:190px; }
+ .display-title { font-size:clamp(2.65rem,13vw,4.4rem); line-height:.92; overflow-wrap:anywhere; }
+ .hero .lead { font-size:1rem; }
+ .hero .d-flex.flex-wrap.gap-3 > a { flex:1 1 100%; width:100%; }
+ .section { padding:44px 0; }
+ .section-title { font-size:clamp(2rem,9vw,2.8rem); line-height:1; }
+ .panel { padding:17px; border-radius:14px; }
+ .stat-card { padding:14px; }
+ .stat-value { font-size:1.9rem; }
+ .player-photo { height:clamp(145px,48vw,210px); }
+ .player-card .p-3 { padding:12px !important; }
+ .player-card h3 { font-size:1rem; }
+ #players .d-flex.gap-2 { width:100%; flex-direction:column; }
+ .footer .container { flex-direction:column; }
+ .deadline-card { padding:16px; }
+ .countdown-grid { gap:7px; }
+ .countdown-unit { min-height:68px; }
+ .countdown-unit strong { font-size:clamp(1.65rem,8vw,2.15rem); }
+ .countdown-unit span { font-size:.62rem; letter-spacing:.5px; }
+ .admin-login-wrap { min-height:100svh; display:flex; align-items:center; }
+ #adminLogin .panel { width:100%; padding:22px 18px; }
+ #adminApp > .navbar .container-fluid { min-height:60px; }
+ #adminApp .sidebar { position:sticky; top:60px; z-index:1020; background:rgba(9,24,17,.97); }
+ #adminApp .admin-nav-links { gap:5px; }
+ #adminApp .sidebar a { font-size:.84rem; padding:9px 11px; }
+ #adminApp main { padding:18px 12px !important; }
+ #adminApp section { margin-top:32px !important; }
+ #adminApp section:first-child { margin-top:0 !important; }
+ #adminApp .section-title { font-size:2.15rem; }
+ #stats { --bs-gutter-x:.55rem; --bs-gutter-y:.55rem; }
+ #stats > div { width:50%; }
+ #stats .stat-card { height:100%; min-height:94px; padding:12px; }
+ #stats .stat-value { font-size:1.8rem; }
+ .admin-filters { width:100%; grid-template-columns:1fr 1fr; }
+ .admin-filters #adminSearch, .admin-filters #exportCsv { grid-column:1 / -1; }
+ .admin-filters #exportCsv { width:100%; }
+ #adminApp .table-responsive { overflow:visible; }
+ #adminApp table, #adminApp thead, #adminApp tbody, #adminApp tr, #adminApp th, #adminApp td { display:block; width:100%; }
+ #adminApp .table thead { display:none; }
+ #adminApp .table tbody { display:grid; gap:10px; }
+ #adminApp .table tbody tr { border:1px solid var(--line); border-radius:12px; padding:9px 12px; background:rgba(255,255,255,.025); }
+ #adminApp .table tbody td { display:grid; grid-template-columns:minmax(96px,38%) minmax(0,1fr); gap:10px; align-items:start; padding:8px 2px; border:0; border-bottom:1px solid rgba(255,255,255,.07); overflow-wrap:anywhere; }
+ #adminApp .table tbody td:last-child { border-bottom:0; }
+ #adminApp .table tbody td::before { content:attr(data-label); color:var(--gold); font-size:.7rem; font-weight:800; text-transform:uppercase; letter-spacing:.04em; }
+ #adminApp .table tbody td[colspan] { display:block; text-align:center; }
+ #adminApp .table tbody td[colspan]::before { content:none; }
+ #adminApp .modal-dialog { margin:0; max-width:none; min-height:100%; }
+ #adminApp .modal-dialog-scrollable { height:100%; }
+ #adminApp .modal-content { min-height:100%; border-radius:0; }
+ #adminApp .modal-header, #adminApp .modal-footer { position:sticky; z-index:2; background:#111; }
+ #adminApp .modal-header { top:0; }
+ #adminApp .modal-footer { bottom:0; }
+ #playerModalActions .btn { flex:1 1 calc(50% - 8px); }
+ #adminQrPreview { max-width:180px; }
+ #qrUpload, #saveQr, #saveSettings { width:100%; }
+ #registrationForm .row { --bs-gutter-x:.8rem; --bs-gutter-y:1rem; }
+ #registrationForm .panel { padding:14px; }
+ #registrationForm button[type="submit"] { min-height:52px; font-size:1rem; }
+ #activeQr { margin:12px auto 0 !important; display:block; }
+ #qrUnavailable { display:block; width:100%; text-align:center; margin-top:12px; }
+ #statusForm { display:grid; grid-template-columns:1fr; }
+ #statusForm > * { width:100%; }
+ .footer { padding:22px 0; }
+}
+@media (max-width:380px) {
+ .container, .container-fluid { --bs-gutter-x:.85rem; }
+ .brand { font-size:.96rem; }
+ .countdown-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ #adminApp .table tbody td { grid-template-columns:90px minmax(0,1fr); gap:7px; }
+ #playerModalActions .btn { flex-basis:100%; }
+}

@@ -31,3 +31,13 @@ SECURITY / SCOPE NOTES
 
 DEPLOY
 Upload the files in this package directly to the project root. Publish Firestore rules separately in Firebase Console. Static hosting does not deploy Firestore rules automatically unless you add a Firebase CLI configuration and deploy with the CLI.
+
+
+MOBILE RESPONSIVE UPDATE
+- Public homepage and registration form optimized for narrow phone screens.
+- Larger touch targets and 16px form controls to avoid mobile browser zoom.
+- Admin navigation becomes horizontally scrollable on phones.
+- Admin statistics use a compact two-column layout.
+- Admin tables transform into readable labeled player cards on phones.
+- Player detail modal becomes full-screen on phones, with wrapped action buttons.
+- QR upload, settings, search, filters and CSV export adapt to mobile widths.
