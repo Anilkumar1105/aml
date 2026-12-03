@@ -65,18 +65,27 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+    // Reservation documents intentionally contain no player ID or personal data.
+    // Unauthenticated players may GET a known reservation ID to check availability,
+    // but cannot list the collection. Admins can read/list for management.
     match /utrReservations/{reservationId} {
-      allow read: if isAdmin();
-      allow create: if isAdmin() || (!signedIn() && !exists(/databases/$(database)/documents/utrReservations/$(reservationId)))
-        && request.resource.data.playerId is string
-        && existsAfter(/databases/$(database)/documents/players/$(request.resource.data.playerId));
+      allow get: if !signedIn() || isAdmin();
+      allow list: if isAdmin();
+      allow create: if (isAdmin() || !signedIn())
+        && !exists(/databases/$(database)/documents/utrReservations/$(reservationId))
+        && request.resource.data.keys().hasOnly(['reserved','createdAt'])
+        && request.resource.data.reserved == true
+        && request.resource.data.createdAt is timestamp;
       allow update, delete: if isAdmin();
     }
     match /jerseyReservations/{reservationId} {
-      allow read: if isAdmin();
-      allow create: if isAdmin() || (!signedIn() && !exists(/databases/$(database)/documents/jerseyReservations/$(reservationId)))
-        && request.resource.data.playerId is string
-        && existsAfter(/databases/$(database)/documents/players/$(request.resource.data.playerId));
+      allow get: if !signedIn() || isAdmin();
+      allow list: if isAdmin();
+      allow create: if (isAdmin() || !signedIn())
+        && !exists(/databases/$(database)/documents/jerseyReservations/$(reservationId))
+        && request.resource.data.keys().hasOnly(['reserved','createdAt'])
+        && request.resource.data.reserved == true
+        && request.resource.data.createdAt is timestamp;
       allow update, delete: if isAdmin();
     }
     match /activityLogs/{logId} { allow read: if isAdmin(); allow create: if isAdmin(); allow update, delete: if false; }
