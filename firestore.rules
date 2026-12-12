@@ -40,8 +40,7 @@ service cloud.firestore {
         && request.resource.data.utrNumber is string && request.resource.data.utrNumber.size() >= 6 && request.resource.data.utrNumber.size() <= 30
         && existsAfter(/databases/$(database)/documents/playerImages/$(request.resource.data.photoImageId))
         && existsAfter(/databases/$(database)/documents/paymentProofs/$(request.resource.data.paymentProofImageId))
-        && existsAfter(/databases/$(database)/documents/utrReservations/$(request.resource.data.utrNumber.lower()))
-        && existsAfter(/databases/$(database)/documents/jerseyReservations/$(string(request.resource.data.jerseyNumber)));
+        && existsAfter(/databases/$(database)/documents/utrReservations/$(request.resource.data.utrNumber.lower()));
       allow update, delete: if isAdmin();
     }
 
@@ -73,16 +72,6 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if (isAdmin() || !signedIn())
         && !exists(/databases/$(database)/documents/utrReservations/$(reservationId))
-        && request.resource.data.keys().hasOnly(['reserved','createdAt'])
-        && request.resource.data.reserved == true
-        && request.resource.data.createdAt is timestamp;
-      allow update, delete: if isAdmin();
-    }
-    match /jerseyReservations/{reservationId} {
-      allow get: if !signedIn() || isAdmin();
-      allow list: if isAdmin();
-      allow create: if (isAdmin() || !signedIn())
-        && !exists(/databases/$(database)/documents/jerseyReservations/$(reservationId))
         && request.resource.data.keys().hasOnly(['reserved','createdAt'])
         && request.resource.data.reserved == true
         && request.resource.data.createdAt is timestamp;
