@@ -9,7 +9,44 @@ const statusBadge=s=>`<span class="badge-status status-${esc(s||'pending')}">${e
 const registrationDeadline=new Date('2026-12-26T23:59:59+05:30').getTime();
 function updateCountdown(){const remaining=registrationDeadline-Date.now();document.querySelectorAll('[data-countdown]').forEach(el=>{const msg=el.querySelector('[data-countdown-message]');if(remaining<=0){el.querySelector('[data-days]').textContent='00';el.querySelector('[data-hours]').textContent='00';el.querySelector('[data-minutes]').textContent='00';el.querySelector('[data-seconds]').textContent='00';if(msg)msg.textContent='Registration deadline has passed.';return}const d=Math.floor(remaining/86400000),h=Math.floor(remaining%86400000/3600000),m=Math.floor(remaining%3600000/60000),s=Math.floor(remaining%60000/1000);el.querySelector('[data-days]').textContent=String(d).padStart(2,'0');el.querySelector('[data-hours]').textContent=String(h).padStart(2,'0');el.querySelector('[data-minutes]').textContent=String(m).padStart(2,'0');el.querySelector('[data-seconds]').textContent=String(s).padStart(2,'0')})}
 if(document.querySelector('[data-countdown]')){updateCountdown();setInterval(updateCountdown,1000)}
-async function compressImage(file,maxDim=900,quality=.78){if(!file||!file.type.startsWith('image/'))throw Error('Please choose a valid image.');if(file.size>5*1024*1024)throw Error('Image must be smaller than 5 MB.');const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(Error('Could not read image.'));r.readAsDataURL(file)});const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(Error('Invalid image file.'));img.src=data});const scale=Math.min(1,maxDim/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);let out=canvas.toDataURL('image/jpeg',quality);while(out.length>390000&&quality>.42){quality-=.08;out=canvas.toDataURL('image/jpeg',quality)}if(out.length>700000)throw Error('Compressed image is too large. Please choose a smaller image.');return out}
+async function compressImage(file,maxDim=900,quality=.78){
+  if(!file)throw Error('Please select an image.');
+  const imageName=String(file.name||'');
+  const isImage=(file.type&&file.type.startsWith('image/'))||/\.(jpe?g|png|webp|heic|heif)$/i.test(imageName);
+  if(!isImage)throw Error('Unsupported file. Please select a JPG, PNG or WEBP image.');
+  if(file.size>10*1024*1024)throw Error('Image is larger than 10 MB. Please choose a smaller image.');
+  let source=null,bitmap=null,objectUrl=null;
+  try{
+    // Prefer decoding the File/Blob directly; this avoids FileReader failures on some devices.
+    if(typeof createImageBitmap==='function'){
+      try{bitmap=await createImageBitmap(file);source=bitmap;}catch(_){/* Try the browser image decoder below. */}
+    }
+    if(!source){
+      objectUrl=URL.createObjectURL(file);
+      const img=new Image();
+      await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('This image format could not be opened by your browser. Please save it as JPG or PNG and try again.'));img.src=objectUrl;});
+      source=img;
+    }
+    const width=source.width||source.naturalWidth,height=source.height||source.naturalHeight;
+    if(!width||!height)throw Error('The selected image has no readable dimensions. Please choose another image.');
+    const scale=Math.min(1,maxDim/Math.max(width,height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+    const ctx=canvas.getContext('2d');
+    if(!ctx)throw Error('Your browser could not process this image. Please try another browser.');
+    ctx.drawImage(source,0,0,canvas.width,canvas.height);
+    let out=canvas.toDataURL('image/jpeg',quality);
+    while(out.length>390000&&quality>.42){quality=Math.max(.42,quality-.08);out=canvas.toDataURL('image/jpeg',quality);}
+    if(out.length>700000)throw Error('Compressed image is still too large. Please choose a smaller or lower-resolution image.');
+    return out;
+  }catch(err){
+    if(err&&err.message)throw err;
+    throw Error('Unable to process this image. Please choose a JPG or PNG image and try again.');
+  }finally{
+    if(bitmap&&typeof bitmap.close==='function')bitmap.close();
+    if(objectUrl)URL.revokeObjectURL(objectUrl);
+  }
+}
 function hashKey(s){let h=2166136261;for(const c of s.toLowerCase().trim()){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(16).padStart(8,'0')}
 async function getSettings(){const s=await getDoc(doc(db,'settings','main'));return s.exists()?s.data():{registrationFee:500,registrationOpen:true,activeQrImageId:''}}
 async function loadQr(imgEl,emptyEl){try{const s=await getSettings();if(!s.activeQrImageId){imgEl?.classList.add('hidden');emptyEl?.classList.remove('hidden');return}const q=await getDoc(doc(db,'siteAssets',s.activeQrImageId));if(q.exists()&&q.data().isActive){imgEl.src=q.data().dataUrl;imgEl.classList.remove('hidden');emptyEl?.classList.add('hidden')}else{imgEl?.classList.add('hidden');emptyEl?.classList.remove('hidden')}}catch(e){console.error(e)}}
