@@ -70,3 +70,9 @@ DEPLOYMENT
 3. Add the deployed domain to Firebase Authentication > Settings > Authorized domains.
 4. Publish firestore.rules separately in Firebase Console > Firestore Database > Rules (or deploy through your Firebase CLI setup).
 5. Test: admin login; create franchise; upload logo; create set; select player; bid; SOLD; verify purse/squad; undo; reopen sold; correct result; pause/resume; publish; public squad visibility; reset confirmation.
+
+PREMIUM AUCTION VISUAL UPDATE
+- Auction screens now use Oswald, Rajdhani, Anton, Bebas Neue, Teko and Inter typography.
+- Added metallic SOLD, UNSOLD, LIVE, PAUSED, UP NEXT and RETAINED sticker utility classes.
+- Added premium information badge styles and upgraded auction control, player name, jersey and bid typography.
+- Google Fonts are loaded from fonts.googleapis.com; an internet connection is required for those font files. System fallbacks remain available.
