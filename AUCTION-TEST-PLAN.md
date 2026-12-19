@@ -1,0 +1,31 @@
+# Cricket Auction Upgrade — Test Report
+
+## Automated checks performed in this build environment
+
+- JavaScript module syntax: PASS (`app.js`, `auction.js`, `auction-core.js`, `auction-display.js`, `squads.js` checked with Node's module parser).
+- Required static DOM IDs: PASS for auction admin, LED display and public squads pages. IDs reported as not in the static HTML are generated inside SweetAlert dialogs at runtime.
+- Archive extraction and packaging: PASS.
+- Existing registration and admin source files: preserved; auction module is added as separate pages and modules.
+
+## Not performed
+
+The build environment does not have access to the user's live Firebase project or authenticated admin account. Therefore Firestore rules deployment, Authentication login, real-time multi-device behavior, image reads, transaction contention, and live browser testing have NOT been verified against the deployed backend. Do not treat the project as production-tested until the checklist below passes.
+
+## Required staging test checklist
+
+1. Sign in using an existing active admin account at `auction.html`.
+2. Save configuration (franchise count, purse, base price, minimum and maximum squad size).
+3. Create franchises, upload logos, edit owner/name, and confirm the configured franchise limit.
+4. Create sets and assign approved public players. Confirm search and random selection.
+5. Open `auction-display.html` on a second device/browser. Confirm player photo, set, bid and leading franchise update live.
+6. Place several bids, including a custom bid. Confirm insufficient purse and max squad protections.
+7. Mark a player SOLD. Confirm one player entry, one purse deduction, squad count increment and latest-sold details.
+8. Mark a player UNSOLD. Confirm no purse deduction.
+9. Undo SOLD and UNSOLD transactions. Confirm balances and player status restore exactly once; attempt a second undo and confirm it is blocked.
+10. Reopen a previously sold player. Confirm refund and squad count decrement. Undo the reopen and confirm restoration.
+11. Correct the latest sold team/price. Confirm old and new franchise balances, sold entry and top-five ranking.
+12. Pause and resume bidding.
+13. End and publish squads. Confirm public squads show player names, jersey numbers, sold prices, spent and remaining purse.
+14. Edit a franchise and republish to confirm public data refreshes.
+15. Reset auction after typed confirmation. Confirm registrations, player photos, logos and admin accounts remain intact.
+16. Repeat key actions from two admin devices to check synchronization and conflict handling.

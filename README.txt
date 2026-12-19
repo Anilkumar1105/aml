@@ -41,3 +41,32 @@ MOBILE RESPONSIVE UPDATE
 - Admin tables transform into readable labeled player cards on phones.
 - Player detail modal becomes full-screen on phones, with wrapped action buttons.
 - QR upload, settings, search, filters and CSV export adapt to mobile widths.
+
+CRICKET LIVE AUCTION MODULE (added)
+- auction.html: administrator-only auction room, configuration, franchises, sets, bidding, results, recovery and publish controls.
+- auction-display.html: public 16:9 live LED display with live bid/team state, fullscreen and franchise purse drawer.
+- squads.html: public published franchise squads.
+- auction.js / auction-display.js / squads.js / auction-core.js: Firebase auction logic and listeners.
+- auction.css: premium dark navy, gold and emerald auction presentation.
+
+AUCTION FIRESTORE SETUP
+1. Deploy the updated firestore.rules. Auction collections are: auctionConfig, franchises, auctionSets, auctionEntries, auctionTransactions and publishedSquads.
+2. The auction room uses the same Firebase project and the existing admins/{uid} allow-list. No new admin account is required.
+3. Sign in at auction.html using an existing active AML admin account. The default configuration is purse 100,000 points, base price 1,000 points, minimum squad 12 and maximum squad 15. Update these in Auction Configuration before creating franchises.
+4. Add franchises manually and upload their logos. Existing approved registrations from publicPlayers are the auction player pool. Create sets and assign approved players.
+5. Open auction-display.html on the LED screen. It updates from Firestore listeners. Auction operators use auction.html.
+6. After the auction, use End auction & publish squads. Public squads appear at squads.html.
+
+IMPORTANT IMPLEMENTATION / PRODUCTION NOTES
+- Existing registration documents, player images, payment proofs, admin accounts and Firebase config are preserved. The auction reset only clears auction entries/transactions, restores franchise purse totals and removes the published squad document; it does not delete registrations, player photos, franchise logos or admins.
+- The browser app uses Firestore transactions for SOLD, UNDO and sold-player reopen/refund operations. Admin-only writes are enforced by Firestore rules. The public LED and squad pages only read auction display data.
+- Team purse and squad count are stored on each franchise document. Keep the auction operator limited to one active admin session where possible; bid updates are live but the bid increment itself is an operator action rather than a separate transaction ledger entry.
+- Firestore rules are security boundaries, not server-side business-logic validation. For a high-stakes public auction, consider moving auction mutations to trusted Cloud Functions / callable backend with App Check, rate limiting, immutable audit logs and stronger schema validation. Test rules and transaction behavior in Firebase Emulator before production.
+- The auction module has not been connected to or tested against your live Firebase account from this environment. Validate Authentication, Firestore rules, permissions, multi-device listeners, image sizes and concurrent admin actions before the event.
+
+DEPLOYMENT
+1. Upload all project files to the existing GitHub repository root and commit/push.
+2. In Vercel, keep the project as a static site with the project root as the deployment root; no build command is required for this plain HTML/ES module project.
+3. Add the deployed domain to Firebase Authentication > Settings > Authorized domains.
+4. Publish firestore.rules separately in Firebase Console > Firestore Database > Rules (or deploy through your Firebase CLI setup).
+5. Test: admin login; create franchise; upload logo; create set; select player; bid; SOLD; verify purse/squad; undo; reopen sold; correct result; pause/resume; publish; public squad visibility; reset confirmation.
