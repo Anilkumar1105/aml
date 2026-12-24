@@ -26,7 +26,7 @@ service cloud.firestore {
     // Private player records.
     match /players/{playerId} {
       allow read: if isAdmin();
-      allow create: if !signedIn()
+      allow create: if (!signedIn() || isAdmin())
         && request.resource.data.keys().hasOnly(['registrationId','playerName','playerType','jerseyNumber','jerseySize','photoImageId','paymentProofImageId','amount','utrNumber','paymentStatus','registrationStatus','rejectionReason','isActive','verificationCodeHash','createdAt','updatedAt'])
         && request.resource.data.registrationId is string
         && request.resource.data.playerName is string && request.resource.data.playerName.size() > 1 && request.resource.data.playerName.size() <= 70
@@ -46,13 +46,13 @@ service cloud.firestore {
 
     match /playerImages/{imageId} {
       allow read: if isAdmin();
-      allow create: if !signedIn() && smallImage()
+      allow create: if (!signedIn() || isAdmin()) && smallImage()
         && existsAfter(/databases/$(database)/documents/players/$(request.resource.data.playerId));
       allow update, delete: if isAdmin();
     }
     match /paymentProofs/{proofId} {
       allow read: if isAdmin();
-      allow create: if !signedIn() && smallImage()
+      allow create: if (!signedIn() || isAdmin()) && smallImage()
         && existsAfter(/databases/$(database)/documents/players/$(request.resource.data.playerId));
       allow update, delete: if isAdmin();
     }
