@@ -31,7 +31,7 @@ service cloud.firestore {
         && request.resource.data.registrationId is string
         && request.resource.data.playerName is string && request.resource.data.playerName.size() > 1 && request.resource.data.playerName.size() <= 70
         && request.resource.data.playerType in ['Batsman','Bowler','All-rounder']
-        && request.resource.data.jerseyNumber is int && request.resource.data.jerseyNumber >= 1 && request.resource.data.jerseyNumber <= 99
+        && request.resource.data.jerseyNumber is int && request.resource.data.jerseyNumber >= 1 && request.resource.data.jerseyNumber <= 9999
         && request.resource.data.jerseySize in ['XS','S','M','L','XL','XXL','XXXL']
         && request.resource.data.amount == 500
         && request.resource.data.paymentStatus == 'pending'
