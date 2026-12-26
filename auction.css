@@ -56,3 +56,41 @@
  .public-live-stage .led-bottom{display:flex;flex-wrap:wrap;gap:8px;font-size:.62rem}
  .public-live-actions .btn{flex:1 1 145px}
 }
+
+
+/* Set management: compact, dark-themed editor and clear set rows */
+.aml-set-modal{background:linear-gradient(145deg,#101d2b,#17283a)!important;color:#edf4fb!important;border:1px solid #344b60!important;border-radius:20px!important;box-shadow:0 24px 80px #0009!important}
+.aml-set-modal .aml-set-title{color:#f4c96b!important;font-family:'Oswald',sans-serif!important;font-size:1.65rem!important;letter-spacing:.4px}
+.aml-set-modal .aml-set-content{color:#dce7f1!important}
+.aml-set-fields{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px 12px;text-align:left;align-items:center;padding:4px 8px 10px}
+.aml-set-fields label{font-size:.82rem;font-weight:700;color:#a9bdcf;letter-spacing:.35px;text-transform:uppercase}
+.aml-set-fields input.swal2-input{width:100%;height:46px;margin:0;box-sizing:border-box;background:#0b1724!important;border:1px solid #3b5369!important;border-radius:10px!important;color:#f5f8fb!important;font-size:1rem!important;box-shadow:none!important}
+.aml-set-fields input.swal2-input:focus{border-color:#e8bd62!important;box-shadow:0 0 0 3px #e8bd6225!important}
+.aml-set-fields #swSetName{grid-column:1/2}
+.aml-set-fields label[for="swSetName"]{grid-column:1/-1}
+.aml-set-fields label[for="swSetOrder"]{grid-column:2;grid-row:1}
+.aml-set-fields #swSetOrder{grid-column:2;grid-row:2}
+.aml-set-fields label[for="swSetCount"]{grid-column:1}
+.aml-set-fields #swSetCount{grid-column:2}
+.aml-set-note{grid-column:1/-1;display:flex;flex-direction:column;gap:3px;padding:12px 14px;background:#20374a;border:1px solid #38546b;border-radius:11px;color:#d7e4ef;font-size:.86rem}
+.aml-set-note strong{color:#f4ca70}
+.aml-set-note span{color:#aebfd0;font-size:.8rem}
+.aml-set-modal .aml-set-confirm{background:linear-gradient(135deg,#b78328,#edc66b)!important;color:#17212c!important;border:0!important;border-radius:9px!important;font-weight:800!important;padding:11px 22px!important}
+.aml-set-modal .aml-set-cancel{background:#425365!important;color:#fff!important;border:0!important;border-radius:9px!important;padding:11px 22px!important}
+#setsAdminList .franchise-row{background:linear-gradient(110deg,#101e2c,#14283a);border:1px solid #2c4357;border-radius:13px;padding:12px 14px;margin-bottom:9px;box-shadow:inset 0 1px #ffffff08}
+#setsAdminList .franchise-row .set-number{display:grid;place-items:center;min-width:42px;height:42px;border-radius:11px;background:linear-gradient(145deg,#b78328,#f0cf7c);color:#17212b;font-weight:900;font-size:1rem;box-shadow:0 4px 14px #d9a83b25}
+#setsAdminList .franchise-row strong{color:#f3f6fa;letter-spacing:.25px}
+#setsAdminList .franchise-row small{color:#a9bdcf}
+#setsAdminList [data-edit-set]{border-color:#d4aa53;color:#f4d68e;border-radius:8px;padding:5px 13px}
+#setsAdminList [data-edit-set]:hover{background:#d4aa53;color:#17212b}
+@media(max-width:520px){.aml-set-fields{grid-template-columns:minmax(0,1fr) 92px;gap:7px}.aml-set-modal{width:calc(100% - 24px)!important}.aml-set-fields input.swal2-input{font-size:.92rem!important}}
+
+.aml-set-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.55fr);gap:12px;text-align:left;padding:4px 8px 10px}
+.aml-set-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.aml-set-field-full{grid-column:1/-1}
+.aml-set-field label{font-size:.82rem;font-weight:700;color:#a9bdcf;letter-spacing:.35px;text-transform:uppercase}
+.aml-set-field input.swal2-input{width:100%;height:46px;margin:0;box-sizing:border-box;background:#0b1724!important;border:1px solid #3b5369!important;border-radius:10px!important;color:#f5f8fb!important;font-size:1rem!important;box-shadow:none!important}
+.aml-set-field input.swal2-input:focus{border-color:#e8bd62!important;box-shadow:0 0 0 3px #e8bd6225!important}
+.aml-set-count{height:46px;display:flex;align-items:center;padding:0 12px;background:#20374a;border:1px solid #38546b;border-radius:10px;color:#f4ca70;font-weight:800}
+.aml-set-note{grid-column:1/-1}
+@media(max-width:520px){.aml-set-fields{grid-template-columns:minmax(0,1fr) minmax(90px,.65fr)}}
