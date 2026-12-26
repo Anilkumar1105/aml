@@ -94,3 +94,23 @@
 .aml-set-count{height:46px;display:flex;align-items:center;padding:0 12px;background:#20374a;border:1px solid #38546b;border-radius:10px;color:#f4ca70;font-weight:800}
 .aml-set-note{grid-column:1/-1}
 @media(max-width:520px){.aml-set-fields{grid-template-columns:minmax(0,1fr) minmax(90px,.65fr)}}
+
+/* Player set assignment and transfer controls */
+.aml-set-manage-modal .aml-set-section{margin:10px 8px 0;padding:13px;background:#0c1a28;border:1px solid #30485e;border-radius:12px;text-align:left}
+.aml-set-section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;color:#f2f6fa}
+.aml-set-section-head span{font-size:.78rem;color:#9fb2c3}
+.aml-player-check-list,.aml-player-move-list{max-height:260px;overflow:auto;border:1px solid #2b4053;border-radius:9px;background:#102235;padding:7px}
+.aml-player-check{display:flex;align-items:center;gap:10px;padding:7px 9px;border-bottom:1px solid #ffffff0c;color:#e8eff5;cursor:pointer}
+.aml-player-check:last-child{border-bottom:0}
+.aml-player-check input{accent-color:#e8bd62;width:17px;height:17px;flex:0 0 auto}
+.aml-player-check small,.aml-player-move-name small{color:#9fb2c3;margin-left:5px}
+.aml-player-check[hidden]{display:none}
+.aml-player-move-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,.8fr);gap:12px;align-items:center;padding:7px 5px;border-bottom:1px solid #ffffff12}
+.aml-player-move-row:last-child{border-bottom:0}
+.aml-player-move-name{color:#edf3f8;min-width:0}
+.aml-player-move-row .form-select,.aml-bulk-move .form-select{background-color:#0a1724;color:#edf3f8;border-color:#3a5268}
+.aml-player-move-row .form-select option,.aml-bulk-move .form-select option{background:#102235;color:#fff}
+.aml-bulk-move{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,.8fr) auto;gap:9px;align-items:center;margin-top:11px;padding-top:11px;border-top:1px solid #ffffff18}
+.aml-bulk-move label{font-size:.8rem;color:#bdcbd7}
+.set-admin-row [data-delete-set]{white-space:nowrap}
+@media(max-width:600px){.aml-player-move-row{grid-template-columns:1fr;gap:5px}.aml-bulk-move{grid-template-columns:1fr 1fr}.aml-bulk-move label{grid-column:1/-1}.aml-set-section-head{align-items:flex-start;flex-direction:column}.set-admin-row{flex-wrap:wrap}.set-admin-row .flex-grow-1{min-width:calc(100% - 65px)}}

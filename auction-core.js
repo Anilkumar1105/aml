@@ -1,7 +1,7 @@
 import { auth, db } from './firebase-config.js';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { collection, doc, getDoc, getDocs, onSnapshot, query, where, orderBy, limit, runTransaction, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-export {auth,db,onAuthStateChanged,signInWithEmailAndPassword,signOut,collection,doc,getDoc,getDocs,onSnapshot,query,where,orderBy,limit,runTransaction,setDoc,updateDoc,deleteDoc,serverTimestamp};
+import { collection, doc, getDoc, getDocs, onSnapshot, query, where, orderBy, limit, runTransaction, writeBatch, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+export {auth,db,onAuthStateChanged,signInWithEmailAndPassword,signOut,collection,doc,getDoc,getDocs,onSnapshot,query,where,orderBy,limit,runTransaction,writeBatch,setDoc,updateDoc,deleteDoc,serverTimestamp};
 export const $=s=>document.querySelector(s);
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const money=n=>Number(n||0).toLocaleString('en-IN');

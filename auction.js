@@ -1,4 +1,4 @@
-import {auth,db,$,esc,money,toast,onAuthStateChanged,signInWithEmailAndPassword,signOut,collection,doc,getDoc,getDocs,onSnapshot,query,where,orderBy,limit,runTransaction,setDoc,updateDoc,deleteDoc,serverTimestamp,assertAdmin,approvedPlayers,ensureConfig,subscribeAuction,subscribeTeams,subscribeSets} from './auction-core.js';
+import {auth,db,$,esc,money,toast,onAuthStateChanged,signInWithEmailAndPassword,signOut,collection,doc,getDoc,getDocs,onSnapshot,query,where,orderBy,limit,runTransaction,writeBatch,setDoc,updateDoc,deleteDoc,serverTimestamp,assertAdmin,approvedPlayers,ensureConfig,subscribeAuction,subscribeTeams,subscribeSets} from './auction-core.js';
 let user=null,config={},teams=[],sets=[],players=[],entries={},unsubs=[],currentPhotoId='',busy=false;
 const ref=(c,id)=>doc(db,c,id);
 $('#auctionLoginForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);try{await signInWithEmailAndPassword(auth,f.get('email'),f.get('password'))}catch(err){$('#auctionLoginError').textContent='Login failed. Check credentials.'}});
@@ -21,35 +21,73 @@ $('#franchiseAdminList').onclick=async e=>{const id=e.target.closest('[data-edit
 $('#addTeamBtn').onclick=()=>teamDialog();async function teamDialog(t){const {value:v}=await Swal.fire({title:t?'Edit franchise':'Add franchise',html:`<input id="swTeamName" class="swal2-input" placeholder="Franchise name" value="${esc(t?.name||'')}"><input id="swOwner" class="swal2-input" placeholder="Owner name" value="${esc(t?.owner||'')}"><input id="swPurse" type="number" class="swal2-input" placeholder="Starting purse" value="${t?.initialPurse??config.initialPurse??100000}"><input id="swLogo" type="file" accept="image/*" class="swal2-file">`,focusConfirm:false,showCancelButton:true,confirmButtonText:'Save franchise',preConfirm:()=>({name:$('#swTeamName').value.trim(),owner:$('#swOwner').value.trim(),purse:Number($('#swPurse').value),file:$('#swLogo').files[0]})});if(!v)return;if(!v.name||!Number.isFinite(v.purse)||v.purse<0)return toast('Invalid details','Enter a franchise name and valid purse.','error');if(!t&&(teams.length>=(config.franchiseCount||4)))return toast('Franchise limit reached',`Configured for ${config.franchiseCount||4} franchises. Update the auction configuration first.`,'warning');try{let logo=t?.logoDataUrl||'';if(v.file)logo=await imageData(v.file);const id=t?.id||doc(collection(db,'franchises')).id;const data={name:v.name,owner:v.owner,logoDataUrl:logo,initialPurse:t?.initialPurse??v.purse,remainingPurse:t?.remainingPurse??v.purse,totalSpent:t?.totalSpent??0,squadCount:t?.squadCount??0,updatedAt:serverTimestamp()};await setDoc(ref('franchises',id),data,{merge:true});toast('Saved','Franchise details updated.','success')}catch(err){toast('Save failed',err.message,'error')}}
 async function imageData(file){if(!file||!file.type.startsWith('image/'))throw Error('Choose an image file.');if(file.size>5*1024*1024)throw Error('Logo must be under 5 MB.');return await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),scale=Math.min(1,500/Math.max(img.width,img.height));c.width=img.width*scale;c.height=img.height*scale;c.getContext('2d').drawImage(img,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',.78))};img.onerror=reject;img.src=r.result};r.onerror=reject;r.readAsDataURL(file)})}
 $('#saveConfigBtn').onclick=async()=>{const next={franchiseCount:Number($('#franchiseCount').value),initialPurse:Number($('#initialPurse').value),basePrice:Number($('#basePrice').value),minSquad:Number($('#minSquad').value),maxSquad:Number($('#maxSquad').value)};if(Object.values(next).some(n=>!Number.isInteger(n)||n<0)||next.franchiseCount<1||next.franchiseCount>30||next.basePrice<1||next.maxSquad<next.minSquad)return toast('Invalid configuration','Check purse, base price and squad limits.','error');await updateDoc(ref('auctionConfig','main'),{...next,updatedAt:serverTimestamp()});config={...config,...next};toast('Saved','Auction configuration updated.','success')};
-$('#addSetBtn').onclick=()=>setDialog();$('#setsAdminList').onclick=e=>{const id=e.target.closest('[data-edit-set]')?.dataset.editSet;if(id)setDialog(sets.find(s=>s.id===id))};
+$('#addSetBtn').onclick=()=>setDialog();
+$('#setsAdminList').onclick=async e=>{
+ const edit=e.target.closest('[data-edit-set]')?.dataset.editSet;
+ const del=e.target.closest('[data-delete-set]')?.dataset.deleteSet;
+ if(edit) await setDialog(sets.find(s=>s.id===edit));
+ if(del) await deletePlayerSet(sets.find(s=>s.id===del));
+};
 function shuffled(items){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function renderSets(){
+ $('#setsAdminList').innerHTML=sets.map(s=>`<div class="franchise-row set-admin-row"><div class="set-number">${String(s.order||1).padStart(2,'0')}</div><div class="flex-grow-1"><strong>${esc(s.name)}</strong><small>${(s.playerIds||[]).length} players</small></div><button class="btn btn-sm btn-outline-light" data-edit-set="${esc(s.id)}">Edit Set</button><button class="btn btn-sm btn-outline-danger" data-delete-set="${esc(s.id)}" title="Delete set"><i class="bi bi-trash"></i> Delete</button></div>`).join('')||'<p class="muted">Create the first player set.</p>';
+}
 async function setDialog(s){
+ const currentIds=s?.playerIds||[];
+ const currentPlayers=currentIds.map(id=>players.find(p=>p.id===id)).filter(Boolean);
  const assignedElsewhere=new Set(sets.filter(x=>x.id!==s?.id).flatMap(x=>x.playerIds||[]));
- const unassigned=shuffled(players.filter(p=>!assignedElsewhere.has(p.id)&&(!entries[p.id]||entries[p.id].status==='available')));
+ const unassigned=shuffled(players.filter(p=>!assignedElsewhere.has(p.id)&&!currentIds.includes(p.id)&&(!entries[p.id]||entries[p.id].status==='available')));
  const nextOrder=s?.order||Math.max(0,...sets.map(x=>Number(x.order)||0))+1;
- const availableCount=unassigned.length;
+ const setOptions=sets.filter(x=>x.id!==s?.id).map(x=>`<option value="${esc(x.id)}">${esc(x.name)} (${String(x.order||1).padStart(2,'0')})</option>`).join('');
+ const assignedRows=s?currentPlayers.map(p=>`<div class="aml-player-move-row"><label class="aml-player-move-name"><strong>${esc(p.playerName)}</strong><small>#${esc(p.jerseyNumber||'—')}</small></label><select class="form-select form-select-sm" data-player-destination="${esc(p.id)}"><option value="${esc(s.id)}">Keep in ${esc(s.name)}</option><option value="__unassigned__">Move to Unassigned</option>${setOptions}</select></div>`).join(''):'<p class="muted small mb-0">Choose players below to assign them to this set.</p>';
+ const availableRows=unassigned.map(p=>`<label class="aml-player-check"><input type="checkbox" value="${esc(p.id)}" class="form-check-input" data-add-player><span>${esc(p.playerName)} <small>#${esc(p.jerseyNumber||'—')}</small></span></label>`).join('');
  const {value:v}=await Swal.fire({
   title:s?'Edit player set':'Create player set',
-  customClass:{popup:'aml-set-modal',title:'aml-set-title',htmlContainer:'aml-set-content',confirmButton:'aml-set-confirm',cancelButton:'aml-set-cancel'},
-  html:`<div class="aml-set-fields">
-   <div class="aml-set-field aml-set-field-full"><label for="swSetName">Set name</label><input id="swSetName" class="swal2-input" maxlength="40" placeholder="Example: SET 07" value="${esc(s?.name||`SET ${String(nextOrder).padStart(2,'0')}`)}"></div>
-   <div class="aml-set-field"><label for="swSetOrder">Set number</label><input id="swSetOrder" class="swal2-input" type="number" min="1" max="99" step="1" value="${nextOrder}"></div>
-   ${s?`<div class="aml-set-field"><label>Players assigned</label><div class="aml-set-count">${(s.playerIds||[]).length} players</div></div><div class="aml-set-note"><strong>Existing players are kept</strong><span>Changing the set name or number will not change its player assignments.</span></div>`:`<div class="aml-set-field"><label for="swSetCount">Players in this set</label><input id="swSetCount" class="swal2-input" type="number" min="1" max="${Math.max(1,availableCount)}" step="1" value="${Math.min(10,availableCount)||1}"></div><div class="aml-set-note"><strong>${availableCount} unassigned players available</strong><span>Players are picked randomly. No manual multi-select required.</span></div>`}
-  </div>`,
-  showCancelButton:true,confirmButtonText:s?'Update set':'Create set',cancelButtonText:'Cancel',focusConfirm:false,
+  customClass:{popup:'aml-set-modal aml-set-manage-modal',title:'aml-set-title',htmlContainer:'aml-set-content',confirmButton:'aml-set-confirm',cancelButton:'aml-set-cancel'},
+  width: s?'760px':'680px',
+  html:`<div class="aml-set-fields"><div class="aml-set-field aml-set-field-full"><label for="swSetName">Set name</label><input id="swSetName" class="swal2-input" maxlength="40" value="${esc(s?.name||`SET ${String(nextOrder).padStart(2,'0')}`)}"></div><div class="aml-set-field"><label for="swSetOrder">Set number</label><input id="swSetOrder" class="swal2-input" type="number" min="1" max="99" step="1" value="${nextOrder}"></div><div class="aml-set-field"><label>Players</label><div class="aml-set-count">${currentIds.length} assigned</div></div></div>
+  ${s?`<section class="aml-set-section"><div class="aml-set-section-head"><strong>Players currently in this set</strong><span>Choose where each player should go.</span></div><div class="aml-player-move-list">${assignedRows||'<p class="muted">No players assigned to this set.</p>'}</div><div class="aml-bulk-move"><label for="swMoveAll">Move all players in this set to</label><select id="swMoveAll" class="form-select form-select-sm"><option value="">Choose destination…</option><option value="__unassigned__">Unassigned</option>${setOptions}</select><button type="button" id="applyBulkMove" class="btn btn-sm btn-outline-warning">Apply to all</button></div></section>`:''}
+  <section class="aml-set-section"><div class="aml-set-section-head"><strong>${s?'Add unassigned players':'Select players for this set'}</strong><span>${unassigned.length} unassigned players available</span></div><input id="swPlayerSearch" class="form-control form-control-sm mb-2" placeholder="Search player name or jersey number"><div class="aml-player-check-list">${availableRows||'<p class="muted small mb-0">No unassigned players available.</p>'}</div></section>`,
+  showCancelButton:true,confirmButtonText:s?'Save set changes':'Create set',cancelButtonText:'Cancel',focusConfirm:false,
+  didOpen:()=>{
+   const popup=Swal.getPopup();
+   popup.querySelector('#swPlayerSearch')?.addEventListener('input',ev=>{const q=ev.target.value.toLowerCase();popup.querySelectorAll('.aml-player-check').forEach(row=>row.hidden=!row.textContent.toLowerCase().includes(q))});
+   popup.querySelector('#applyBulkMove')?.addEventListener('click',()=>{const dest=popup.querySelector('#swMoveAll').value;if(!dest)return;popup.querySelectorAll('[data-player-destination]').forEach(sel=>sel.value=dest)});
+  },
   preConfirm:()=>{
-   const name=$('#swSetName').value.trim(),order=Number($('#swSetOrder').value),count=s?0:Number($('#swSetCount').value);
+   const name=$('#swSetName').value.trim(),order=Number($('#swSetOrder').value);
    if(!name||!Number.isInteger(order)||order<1||order>99){Swal.showValidationMessage('Enter a set name and a set number from 1 to 99.');return false}
-   if(!s&&sets.some(x=>Number(x.order)===order)){Swal.showValidationMessage(`Set ${String(order).padStart(2,'0')} already exists. Choose another number.`);return false}
-   if(!s&&(!Number.isInteger(count)||count<1||count>availableCount)){Swal.showValidationMessage('Enter a valid player count within the available players.');return false}
-   return {name,order,count}
+   if(sets.some(x=>x.id!==s?.id&&Number(x.order)===order)){Swal.showValidationMessage(`Set ${String(order).padStart(2,'0')} already exists.`);return false}
+   const moves=s?Object.fromEntries([...Swal.getPopup().querySelectorAll('[data-player-destination]')].map(el=>[el.dataset.playerDestination,el.value])):{};
+   const addIds=[...Swal.getPopup().querySelectorAll('[data-add-player]:checked')].map(el=>el.value);
+   if(!s&&!addIds.length){Swal.showValidationMessage('Select at least one player for this set.');return false}
+   return {name,order,moves,addIds};
   }
  });
  if(!v)return;
- const id=s?.id||doc(collection(db,'auctionSets')).id;
- const playerIds=s?(s.playerIds||[]):unassigned.slice(0,v.count).map(p=>p.id);
- await setDoc(ref('auctionSets',id),{name:v.name,order:v.order,playerIds,updatedAt:serverTimestamp()},{merge:true});
- toast(s?'Set updated':'Set created',s?'Set name and number updated.':`${playerIds.length} random players assigned to ${v.name}.`,'success');
+ try{
+  const batch=writeBatch(db),id=s?.id||doc(collection(db,'auctionSets')).id;
+  const nextSets=sets.map(x=>({...x,playerIds:[...(x.playerIds||[])]}));
+  let target=nextSets.find(x=>x.id===id);
+  if(!target){target={id,name:v.name,order:v.order,playerIds:[]};nextSets.push(target)}
+  target.name=v.name;target.order=v.order;
+  for(const [playerId,destination] of Object.entries(v.moves||{})){
+   if(destination===id)continue;
+   for(const st of nextSets)st.playerIds=st.playerIds.filter(pid=>pid!==playerId);
+   if(destination!=='__unassigned__')nextSets.find(st=>st.id===destination)?.playerIds.push(playerId);
+  }
+  for(const playerId of v.addIds||[]){for(const st of nextSets)st.playerIds=st.playerIds.filter(pid=>pid!==playerId);target.playerIds.push(playerId)}
+  for(const st of nextSets){const payload={name:st.name,order:st.order,playerIds:[...new Set(st.playerIds)],updatedAt:serverTimestamp()};batch.set(ref('auctionSets',st.id),payload,{merge:true})}
+  await batch.commit();
+  toast(s?'Set updated':'Set created',s?'Player assignments and set details saved.':`${v.addIds.length} players assigned to ${v.name}.`,'success');
+ }catch(err){toast('Set save failed',err.message||'Please try again.','error')}
+}
+async function deletePlayerSet(s){
+ if(!s)return;
+ if(config.currentSetId===s.id)return toast('Cannot delete active set','This set is currently running in the auction. Finish or reset the auction before deleting it.','warning');
+ const {isConfirmed}=await Swal.fire({title:`Delete ${s.name}?`,html:`<p>This removes the set only. Its <strong>${(s.playerIds||[]).length} players</strong> will become unassigned and can be selected in another set.</p>`,icon:'warning',showCancelButton:true,confirmButtonText:'Delete set',cancelButtonText:'Keep set',confirmButtonColor:'#b83b45'});
+ if(!isConfirmed)return;
+ try{await deleteDoc(ref('auctionSets',s.id));toast('Set deleted','All players from this set are now unassigned.','success')}catch(err){toast('Delete failed',err.message||'Please try again.','error')}
 }
 async function selectPlayer(id,setId=''){const p=players.find(x=>x.id===id);if(!p)return toast('Select player','Choose an approved player.','warning');const entry=entries[id];if(entry?.status==='sold')return toast('Already sold','Reopen the player before selecting again.','warning');if(config.currentPlayerId&&config.currentPlayerId!==id&&!config.currentResult)return toast('Finish current player','Mark the current player SOLD or UNSOLD before changing players.','warning');if((config.runPhase||'sets')==='unsold'&&!(entry?.status==='unsold'&&!entry?.unsoldReauctioned))return toast('Not in unsold round','Only players marked unsold from the regular sets can be selected now.','warning');const activeSetId=setId||config.currentSetId||sets.find(s=>(s.playerIds||[]).includes(id))?.id||'';const activeSet=sets.find(s=>s.id===activeSetId);if(activeSet&&!(activeSet.playerIds||[]).includes(id))return toast('Wrong set','This player is not part of the active set.','warning');if((config.runPhase||'sets')==='sets'&&sets.length&&(!activeSet||!(activeSet.playerIds||[]).includes(id)))return toast('Wrong set','Select a player from the active set only.','warning');const order=activeSet?.order||Number(config.currentSetOrder||1);await updateDoc(ref('auctionConfig','main'),{currentPlayerId:id,currentBid:config.basePrice||1000,currentTeamId:'',currentResult:'',currentSetId:activeSetId,currentSetName:activeSet?.name||(activeSetId==='__unsold__'?'UNSOLD':activeSetId==='__complete__'?'COMPLETE':''),currentSetOrder:activeSet?order:(activeSetId==='__unsold__'?sets.length+1:order),runPhase:config.runPhase||'sets',status:'live',updatedAt:serverTimestamp()});config={...config,currentPlayerId:id,currentBid:config.basePrice||1000,currentTeamId:'',currentResult:'',currentSetId:activeSetId,currentSetName:activeSet?.name||(activeSetId==='__unsold__'?'UNSOLD':activeSetId==='__complete__'?'COMPLETE':''),currentSetOrder:activeSet?order:(activeSetId==='__unsold__'?sets.length+1:order),runPhase:config.runPhase||'sets',status:'live'};currentPhotoId='';renderDisplay(config);fillSetLabel();renderPlayers();}
 function randomItem(list){return list[Math.floor(Math.random()*list.length)]}
