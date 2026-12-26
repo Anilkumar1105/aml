@@ -76,3 +76,10 @@ PREMIUM AUCTION VISUAL UPDATE
 - Added metallic SOLD, UNSOLD, LIVE, PAUSED, UP NEXT and RETAINED sticker utility classes.
 - Added premium information badge styles and upgraded auction control, player name, jersey and bid typography.
 - Google Fonts are loaded from fonts.googleapis.com; an internet connection is required for those font files. System fallbacks remain available.
+
+PUBLIC LIVE AUCTION VIEWER
+- Open live-auction.html on any phone to watch the auction without signing in.
+- The homepage now includes a Watch Live Auction link and a live status badge.
+- The public viewer reads only the existing public auction data (auctionConfig, publicPlayers, franchises and auctionEntries).
+- No registration, player approval, payment, or admin workflow was changed for this feature.
+- Admin auction control remains at auction.html; the hall LED display remains at auction-display.html.

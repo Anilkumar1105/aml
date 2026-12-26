@@ -29,3 +29,17 @@ The build environment does not have access to the user's live Firebase project o
 14. Edit a franchise and republish to confirm public data refreshes.
 15. Reset auction after typed confirmation. Confirm registrations, player photos, logos and admin accounts remain intact.
 16. Repeat key actions from two admin devices to check synchronization and conflict handling.
+
+
+## Set-wise auction flow regression checks
+
+17. Create SET 01 and assign players A/B; create SET 02 and confirm A/B are not offered again in the create-set picker. Edit SET 01 and confirm its own selected players remain selectable.
+18. Confirm a player cannot be assigned to two different sets through the set editor.
+19. Start the auction with Next Player. Confirm the first player is selected randomly from SET 01 only; repeat until SET 01 is exhausted, then confirm SET 02 starts automatically.
+20. Mark a regular-set player UNSOLD. Confirm that player is skipped for the rest of the regular sets and is not offered again in the original set.
+21. After all regular sets finish, confirm the live display changes to FINAL UNSOLD SET and the previously unsold players are selected randomly.
+22. Mark a final-round player SOLD and confirm their franchise purse/squad are updated once. Mark another final-round player UNSOLD and confirm they are not selected again.
+23. Confirm the flow changes to ALL SETS COMPLETE after the final unsold round is exhausted.
+24. Undo an unsold result in the final round and confirm that player becomes eligible again; undo a sold result and confirm the player returns to the unsold pool without changing the original regular-set sequence.
+25. Reset the auction and confirm the next run starts from SET 01 with a clean set/phase state.
+26. Verify the admin and LED display show the same active set / final unsold / completed status on separate browsers.
