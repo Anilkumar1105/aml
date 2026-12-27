@@ -1,6 +1,27 @@
 import {auth,db,$,esc,money,toast,onAuthStateChanged,signInWithEmailAndPassword,signOut,collection,doc,getDoc,getDocs,onSnapshot,query,where,orderBy,limit,runTransaction,writeBatch,setDoc,updateDoc,deleteDoc,serverTimestamp,assertAdmin,approvedPlayers,ensureConfig,subscribeAuction,subscribeTeams,subscribeSets} from './auction-core.js';
 let user=null,config={},teams=[],sets=[],players=[],entries={},unsubs=[],currentPhotoId='',busy=false;
 const ref=(c,id)=>doc(db,c,id);
+// Firestore quota guard: this only blocks further write attempts after a quota
+// error; it does not change or recreate any existing auction sets or records.
+let quotaBlocked=false;
+function quotaError(err){
+ const code=String(err?.code||'').toLowerCase();
+ const message=String(err?.message||'').toLowerCase();
+ return code.includes('resource-exhausted') || code.includes('quota-exceeded') ||
+        message.includes('quota exceeded') || message.includes('resource exhausted');
+}
+function ensureQuotaAvailable(){
+ if(quotaBlocked) throw new Error('Firestore has reported a quota limit. Wait until Firebase allows requests again before making auction changes.');
+}
+function handleFirestoreError(err){
+ if(quotaError(err)){
+  quotaBlocked=true;
+  console.error('Firestore quota limit reached. Auction writes are temporarily blocked.',err);
+  toast('Firestore quota reached','Auction changes are temporarily blocked. Existing sets and saved data are not changed.','warning');
+  return;
+ }
+ console.error('Firestore listener error:',err);
+}
 $('#auctionLoginForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);try{await signInWithEmailAndPassword(auth,f.get('email'),f.get('password'))}catch(err){$('#auctionLoginError').textContent='Login failed. Check credentials.'}});
 onAuthStateChanged(auth,async u=>{if(!u){user=null;$('#auctionLogin').classList.remove('hidden');$('#auctionAdmin').classList.add('hidden');$('#auctionLogout').classList.add('hidden');return}try{await assertAdmin(u);user=u;$('#auctionLogin').classList.add('hidden');$('#auctionAdmin').classList.remove('hidden');$('#auctionLogout').classList.remove('hidden');config=await ensureConfig();await boot()}catch(err){if(quotaError(err)){handleFirestoreError(err);$('#auctionLoginError').textContent='Firestore quota reached. Auction controls are protected until reads are available again.';return}await signOut(auth);$('#auctionLoginError').textContent=err.message}});
 $('#auctionLogout').onclick=()=>signOut(auth);
