@@ -85,24 +85,11 @@ PUBLIC LIVE AUCTION VIEWER
 - Admin auction control remains at auction.html; the hall LED display remains at auction-display.html.
 
 
-FIRESTORE QUOTA / SOLD PLAYER RECOVERY PATCH (27 DEC 2026)
-- Auction admin boot no longer fetches entries/franchises/sets with getDocs and then immediately fetches the same collections again through listeners.
-- Auction configuration initialization now uses one read rather than reading the same document twice.
-- Admin auth callback is guarded against duplicate boot/listener registration for the same signed-in user.
-- LED display now listens to only the currently selected publicPlayers/{playerId} document instead of the entire publicPlayers collection.
-- Sold Players Management panel provides: edit sold price (with franchise purse reconciliation), mark SOLD as UNSOLD (refund purse and decrement squad count), and re-auction (refund purse and select the player for fresh bidding).
-- These actions use Firestore transactions and create transaction records so the last operation can be undone.
-- Firestore quota errors are surfaced as a quota warning; the app does not create a rapid retry/poll loop. If the project's daily read quota is already exhausted, wait for the quota reset or upgrade the Firestore plan before reloading once.
-- The patch does not reset auction state or change the current paused flag. Existing documents and player registrations are preserved.
-
-
 FIRESTORE SPARK QUOTA PROTECTION UPDATE
-- Admin startup no longer calls getDocs() for auctionEntries, franchises and auctionSets immediately before attaching listeners; initial listener snapshots populate these collections.
-- Firestore resource-exhausted errors show a persistent warning and locally disable auction mutation buttons. This is a safety lock, not a quota bypass.
-- Auction transactions use maxAttempts: 1 to avoid repeated client transaction attempts.
-- Listener errors are routed to the admin quota warning.
-- The LED display listens to the current player and current leading franchise individually. Full franchise and auction-entry listeners are attached only while the purse drawer is open.
-- ensureConfig uses one read on the normal existing-config path.
-- No Firestore documents, registrations, sold entries, franchises, balances, sets or published squads are reset by these code changes.
-- Spark quota cannot be bypassed. Cached display data may be stale. Never treat a bid or SOLD result as successful unless the server confirms it.
-- After the Firebase Console confirms reads are available again (or after the quota reset), reload the admin page once.
+- Auction admin now detects Firestore resource-exhausted errors and displays a persistent warning.
+- After a quota error, auction mutation controls are disabled locally. This prevents operators from treating unconfirmed bids/results as successful.
+- Auction transactions use maxAttempts: 1 to avoid repeated client-side transaction retries.
+- Listener errors are surfaced to the same quota protection UI.
+- The reload control is manual and should only be used after the free quota is expected to have reset or the Firebase console confirms reads are available.
+- This does NOT bypass Spark quotas, restore reads before reset, or guarantee live synchronization while Firestore rejects requests.
+- Existing Firestore records are not reset or migrated by this code update.

@@ -1,22 +1,22 @@
-AML AUCTION — SPARK FREE-QUOTA PROTECTION
+AML AUCTION — FIRESTORE SPARK QUOTA PROTECTION
 
-Changes:
-1. Removed duplicate initial getDocs() calls for auctionEntries, franchises and auctionSets before their real-time listeners.
-2. Reduced LED display reads: current player and leading franchise are watched individually; full franchise and auctionEntries listeners run only while the purse drawer is open.
-3. Removed the second getDoc() in ensureConfig() for the normal existing-config path.
-4. Admin detects resource-exhausted / quota exceeded errors, displays a persistent warning and disables auction mutation controls locally.
-5. Auction transactions use maxAttempts: 1.
-6. Listener errors are surfaced to the admin quota protection.
+What changed
+1. Admin initial load no longer calls getDocs() for auctionEntries, franchises and auctionSets immediately before attaching listeners. The initial listener snapshots populate those collections.
+2. Admin detects resource-exhausted / quota exceeded errors, shows a persistent warning and disables mutation buttons locally. This is a safety lock, not a quota bypass.
+3. Auction transactions use maxAttempts: 1 to avoid repeated client transaction attempts.
+4. Listener errors are routed to the same warning.
+5. The LED display no longer continuously listens to all publicPlayers, franchises and auctionEntries. It listens to auctionConfig/main, fetches only the current player and current leading franchise as needed, and attaches full franchise/entry listeners only while the purse drawer is open.
+6. ensureConfig now uses one read on the normal existing-config path instead of two.
 
-Limitations:
-- This cannot bypass Spark quotas or restore reads while Firestore rejects requests.
-- A cached screen can be stale. Never confirm a bid or SOLD result from a stale screen.
-- If Firestore is rejecting reads, the local safety lock prevents new actions from being submitted on that admin tab. It cannot write a pause state to Firestore while Firestore is rejecting requests.
-- Reload once only after Firebase Console confirms reads are available or after the quota reset.
-- No auction records, sold entries, player registrations, franchises, balances, sets or published squads are reset.
+Important limitations
+- Spark quotas cannot be bypassed. If Firestore returns 429/resource-exhausted, live reads and transactions may fail until the quota/limit becomes available again.
+- The local safety lock prevents operators from accidentally treating unconfirmed actions as successful. It does not pause the server auction or write a pause state when Firestore is already rejecting requests.
+- Cached display values can be stale. Never confirm a bid or SOLD result from a stale screen.
+- The admin page will show a reload control after a quota error. Reload only once after Firebase Console confirms usage is available or after the quota reset.
+- No Firestore documents, player registrations, sold entries, franchises, balances, auction sets or published squads are reset by these code changes.
 
-Deploy:
+Deploy
 - Replace the project files with this package and redeploy the static site.
 - No Firestore rules changes are required.
-- Test with one admin tab and one LED display.
-- Open the purse drawer only when needed; close it when finished.
+- Test on one admin tab and one LED display. Open the purse drawer only when needed.
+- Confirm each bid/result in Firestore before proceeding if the display ever shows a connection warning.

@@ -114,11 +114,3 @@
 .aml-bulk-move label{font-size:.8rem;color:#bdcbd7}
 .set-admin-row [data-delete-set]{white-space:nowrap}
 @media(max-width:600px){.aml-player-move-row{grid-template-columns:1fr;gap:5px}.aml-bulk-move{grid-template-columns:1fr 1fr}.aml-bulk-move label{grid-column:1/-1}.aml-set-section-head{align-items:flex-start;flex-direction:column}.set-admin-row{flex-wrap:wrap}.set-admin-row .flex-grow-1{min-width:calc(100% - 65px)}}
-
-/* Sold-player recovery controls */
-.sold-management-list{display:grid;gap:.65rem}
-.sold-manage-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.85rem 1rem;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.035)}
-.sold-manage-info{display:flex;flex-direction:column;gap:.2rem;min-width:0}
-.sold-manage-info small{color:var(--muted,#aeb8c5);overflow-wrap:anywhere}
-.sold-manage-actions{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:flex-end}
-@media(max-width:640px){.sold-manage-row{align-items:flex-start;flex-direction:column}.sold-manage-actions{width:100%;justify-content:flex-start}.sold-manage-actions .btn{flex:1 1 auto}}
