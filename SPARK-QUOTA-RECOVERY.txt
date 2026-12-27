@@ -1,0 +1,22 @@
+AML AUCTION — SPARK FREE-QUOTA PROTECTION
+
+Changes:
+1. Removed duplicate initial getDocs() calls for auctionEntries, franchises and auctionSets before their real-time listeners.
+2. Reduced LED display reads: current player and leading franchise are watched individually; full franchise and auctionEntries listeners run only while the purse drawer is open.
+3. Removed the second getDoc() in ensureConfig() for the normal existing-config path.
+4. Admin detects resource-exhausted / quota exceeded errors, displays a persistent warning and disables auction mutation controls locally.
+5. Auction transactions use maxAttempts: 1.
+6. Listener errors are surfaced to the admin quota protection.
+
+Limitations:
+- This cannot bypass Spark quotas or restore reads while Firestore rejects requests.
+- A cached screen can be stale. Never confirm a bid or SOLD result from a stale screen.
+- If Firestore is rejecting reads, the local safety lock prevents new actions from being submitted on that admin tab. It cannot write a pause state to Firestore while Firestore is rejecting requests.
+- Reload once only after Firebase Console confirms reads are available or after the quota reset.
+- No auction records, sold entries, player registrations, franchises, balances, sets or published squads are reset.
+
+Deploy:
+- Replace the project files with this package and redeploy the static site.
+- No Firestore rules changes are required.
+- Test with one admin tab and one LED display.
+- Open the purse drawer only when needed; close it when finished.

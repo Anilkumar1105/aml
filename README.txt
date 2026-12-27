@@ -94,3 +94,15 @@ FIRESTORE QUOTA / SOLD PLAYER RECOVERY PATCH (27 DEC 2026)
 - These actions use Firestore transactions and create transaction records so the last operation can be undone.
 - Firestore quota errors are surfaced as a quota warning; the app does not create a rapid retry/poll loop. If the project's daily read quota is already exhausted, wait for the quota reset or upgrade the Firestore plan before reloading once.
 - The patch does not reset auction state or change the current paused flag. Existing documents and player registrations are preserved.
+
+
+FIRESTORE SPARK QUOTA PROTECTION UPDATE
+- Admin startup no longer calls getDocs() for auctionEntries, franchises and auctionSets immediately before attaching listeners; initial listener snapshots populate these collections.
+- Firestore resource-exhausted errors show a persistent warning and locally disable auction mutation buttons. This is a safety lock, not a quota bypass.
+- Auction transactions use maxAttempts: 1 to avoid repeated client transaction attempts.
+- Listener errors are routed to the admin quota warning.
+- The LED display listens to the current player and current leading franchise individually. Full franchise and auction-entry listeners are attached only while the purse drawer is open.
+- ensureConfig uses one read on the normal existing-config path.
+- No Firestore documents, registrations, sold entries, franchises, balances, sets or published squads are reset by these code changes.
+- Spark quota cannot be bypassed. Cached display data may be stale. Never treat a bid or SOLD result as successful unless the server confirms it.
+- After the Firebase Console confirms reads are available again (or after the quota reset), reload the admin page once.
