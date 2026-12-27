@@ -53,38 +53,49 @@ async function downloadSetPDF(st){
  const setPlayers=(st.playerIds||[]).map(id=>players.find(p=>p.id===id)).filter(Boolean);
  if(!setPlayers.length)return toast('No players in set',`${st.name} has no player records available.`, 'info');
  const {jsPDF}=window.jspdf;
- const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
- const pageW=210,pageH=297,margin=12,gapX=7,gapY=7,cols=3,rows=4;
- const cardW=(pageW-margin*2-gapX*(cols-1))/cols,cardH=62;
- const title=`${st.name} — PLAYER LIST`;
- const drawHeader=()=>{
-  pdf.setFillColor(13,27,42);pdf.rect(0,0,pageW,32,'F');
-  pdf.setTextColor(245,190,65);pdf.setFont('helvetica','bold');pdf.setFontSize(17);pdf.text('ADHITYA MEMORIAL LEAGUE',margin,13);
-  pdf.setTextColor(255,255,255);pdf.setFontSize(12);pdf.text(title,margin,23);
-  pdf.setTextColor(90,100,110);pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.text(`${setPlayers.length} PLAYERS`,pageW-margin,23,{align:'right'});
- };
- drawHeader();
+ const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+ const W=210,H=297,ink=[13,27,42],gold=[245,190,65];
  for(let i=0;i<setPlayers.length;i++){
-  const p=setPlayers[i],perPage=cols*rows,slot=i%perPage;
-  if(i>0&&slot===0){pdf.addPage();drawHeader()}
-  const col=slot%cols,row=Math.floor(slot/cols);
-  const x=margin+col*(cardW+gapX),y=39+row*(cardH+gapY);
-  pdf.setDrawColor(220,225,230);pdf.setFillColor(250,251,253);pdf.roundedRect(x,y,cardW,cardH,2,2,'FD');
-  const imgX=x+4,imgY=y+4,imgW=cardW-8,imgH=39;
+  const p=setPlayers[i];
+  if(i>0)pdf.addPage('a4','portrait');
+  // Full-page dark presentation sheet, one player per page for laptop/LED viewing.
+  pdf.setFillColor(...ink);pdf.rect(0,0,W,H,'F');
+  pdf.setFillColor(...gold);pdf.rect(0,0,W,5,'F');
+  pdf.setTextColor(...gold);pdf.setFont('helvetica','bold');pdf.setFontSize(12);
+  pdf.text('ADHITYA MEMORIAL LEAGUE',W/2,17,{align:'center'});
+  pdf.setDrawColor(100,115,130);pdf.setLineWidth(.35);pdf.line(18,23,W-18,23);
+  const imageX=12,imageY=29,imageW=W-24,imageH=211;
   const data=p.photoDataUrl||'';
   let added=false;
   if(data&&/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(data)){
-   try{const fmt=data.startsWith('data:image/png')?'PNG':'JPEG';pdf.addImage(data,fmt,imgX,imgY,imgW,imgH,`player-${p.id}`,'FAST');added=true}catch(err){console.warn('Player photo could not be embedded in PDF',p.id,err)}
+   try{
+    const props=pdf.getImageProperties(data);
+    const scale=Math.min(imageW/props.width,imageH/props.height);
+    const drawW=props.width*scale,drawH=props.height*scale;
+    const drawX=imageX+(imageW-drawW)/2,drawY=imageY+(imageH-drawH)/2;
+    const fmt=props.fileType==='PNG'?'PNG':'JPEG';
+    pdf.addImage(data,fmt,drawX,drawY,drawW,drawH,`player-${p.id}`,'FAST');
+    added=true;
+   }catch(err){console.warn('Player photo could not be embedded in PDF',p.id,err)}
   }
-  if(!added){pdf.setFillColor(231,235,239);pdf.roundedRect(imgX,imgY,imgW,imgH,1,1,'F');pdf.setTextColor(115,125,135);pdf.setFontSize(9);pdf.text('PHOTO NOT AVAILABLE',x+cardW/2,imgY+imgH/2,{align:'center'})}
-  pdf.setTextColor(20,30,40);pdf.setFont('helvetica','bold');pdf.setFontSize(10);
-  const nm=String(p.playerName||'Player');const lines=pdf.splitTextToSize(nm,cardW-8).slice(0,2);
-  pdf.text(lines,x+cardW/2,y+48,{align:'center'});
-  pdf.setTextColor(180,125,20);pdf.setFontSize(9);pdf.text(`JERSEY #${p.jerseyNumber??'—'}`,x+cardW/2,y+58,{align:'center'});
+  if(!added){
+   pdf.setFillColor(35,49,64);pdf.roundedRect(imageX,imageY,imageW,imageH,2,2,'F');
+   pdf.setTextColor(190,198,207);pdf.setFont('helvetica','normal');pdf.setFontSize(15);
+   pdf.text('PLAYER PHOTO NOT AVAILABLE',W/2,imageY+imageH/2,{align:'center'});
+  }
+  pdf.setDrawColor(...gold);pdf.setLineWidth(.7);pdf.line(18,248,W-18,248);
+  pdf.setTextColor(255,255,255);pdf.setFont('helvetica','bold');
+  const playerName=String(p.playerName||'PLAYER').toUpperCase();
+  let nameSize=28;pdf.setFontSize(nameSize);
+  while(pdf.getTextWidth(playerName)>W-30&&nameSize>15){nameSize-=1;pdf.setFontSize(nameSize)}
+  const nameLines=pdf.splitTextToSize(playerName,W-30).slice(0,2);
+  pdf.text(nameLines,W/2,266,{align:'center'});
+  pdf.setTextColor(...gold);pdf.setFontSize(17);
+  pdf.text(`JERSEY  #${p.jerseyNumber??'—'}`,W/2,285,{align:'center'});
  }
  const safeName=String(st.name||'set').replace(/[^\w-]+/g,'-').replace(/^-|-$/g,'');
- pdf.save(`AML-${safeName}-Players.pdf`);
- toast('PDF downloaded',`${st.name}: ${setPlayers.length} players.`, 'success');
+ pdf.save(`AML-${safeName}-LED-Player-Slides.pdf`);
+ toast('LED player PDF downloaded',`${st.name}: ${setPlayers.length} full-page player slides.`, 'success');
 }
 function renderManualSetSelect(){const el=$('#manualSetSelect');if(!el)return;const current=el.value||config.currentSetId||'';el.innerHTML=sets.map(st=>`<option value="${esc(st.id)}">${esc(st.name)} (${String(st.order||1).padStart(2,'0')})</option>`).join('')||'<option value="">No sets created</option>';if(sets.some(st=>st.id===current))el.value=current;else if(config.currentSetId&&sets.some(st=>st.id===config.currentSetId))el.value=config.currentSetId;}
 async function runSelectedSet(){const setId=$('#manualSetSelect').value;const st=sets.find(x=>x.id===setId);if(!st)return toast('Choose a set','Create or select a player set first.','warning');if(config.currentPlayerId&&!config.currentResult)return toast('Finish current player','Mark the current player SOLD or UNSOLD before switching sets.','warning');const available=players.filter(p=>(st.playerIds||[]).includes(p.id)&&(!entries[p.id]||entries[p.id].status==='available'));if(!available.length)return toast('No available players',`${st.name} has no remaining available players.`, 'info');if(config.runPhase==='unsold'){await updateDoc(ref('auctionConfig','main'),{runPhase:'sets',updatedAt:serverTimestamp()});config={...config,runPhase:'sets'};}const chosen=randomItem(available);await selectPlayer(chosen.id,st.id);toast('Set selected',`${st.name} is now running.`, 'success');}
