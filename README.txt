@@ -83,3 +83,14 @@ PUBLIC LIVE AUCTION VIEWER
 - The public viewer reads only the existing public auction data (auctionConfig, publicPlayers, franchises and auctionEntries).
 - No registration, player approval, payment, or admin workflow was changed for this feature.
 - Admin auction control remains at auction.html; the hall LED display remains at auction-display.html.
+
+
+FIRESTORE QUOTA / SOLD PLAYER RECOVERY PATCH (27 DEC 2026)
+- Auction admin boot no longer fetches entries/franchises/sets with getDocs and then immediately fetches the same collections again through listeners.
+- Auction configuration initialization now uses one read rather than reading the same document twice.
+- Admin auth callback is guarded against duplicate boot/listener registration for the same signed-in user.
+- LED display now listens to only the currently selected publicPlayers/{playerId} document instead of the entire publicPlayers collection.
+- Sold Players Management panel provides: edit sold price (with franchise purse reconciliation), mark SOLD as UNSOLD (refund purse and decrement squad count), and re-auction (refund purse and select the player for fresh bidding).
+- These actions use Firestore transactions and create transaction records so the last operation can be undone.
+- Firestore quota errors are surfaced as a quota warning; the app does not create a rapid retry/poll loop. If the project's daily read quota is already exhausted, wait for the quota reset or upgrade the Firestore plan before reloading once.
+- The patch does not reset auction state or change the current paused flag. Existing documents and player registrations are preserved.

@@ -43,3 +43,16 @@ The build environment does not have access to the user's live Firebase project o
 24. Undo an unsold result in the final round and confirm that player becomes eligible again; undo a sold result and confirm the player returns to the unsold pool without changing the original regular-set sequence.
 25. Reset the auction and confirm the next run starts from SET 01 with a clean set/phase state.
 26. Verify the admin and LED display show the same active set / final unsold / completed status on separate browsers.
+
+
+## Quota and sold-player recovery regression checks (27 Dec 2026)
+27. Sign in once and confirm the admin initializes one set of collection listeners; repeated auth-state notifications must not register duplicate listeners.
+28. Confirm auction admin startup does not perform a one-shot read of entries/franchises/sets followed by a duplicate initial listener read.
+29. Open the LED display and confirm it reads only the currently active `publicPlayers/{playerId}` record, not the full publicPlayers collection.
+30. While paused, reload the admin page once and confirm the paused state remains unchanged; do not run reset.
+31. Edit a sold player's price. Verify the winning franchise remaining purse and total spent change by the exact price difference; squad count remains unchanged.
+32. Mark a sold player UNSOLD. Verify the winning franchise receives the full sold price refund, total spent decreases, squad count decreases, and player enters the unsold pool.
+33. Re-auction a sold player. Verify the previous franchise is refunded, the player becomes the current player with base price, and no second team is charged until SOLD again.
+34. Undo each recovery action once and verify the player record and franchise totals return to their exact previous values.
+35. Test recovery while another player is active: re-auction must not replace an unfinished active player.
+36. If Firestore returns `resource-exhausted`, confirm the UI warns the operator and does not start an aggressive retry loop. Validate again after quota is restored.
