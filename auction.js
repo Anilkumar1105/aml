@@ -114,7 +114,7 @@ async function downloadSetPDF(st){
   pdf.setTextColor(...gold);pdf.setFont('helvetica','bold');pdf.setFontSize(9);
   pdf.text('PLAYER ON THE BLOCK',centerX,43,{align:'center'});
   const playerName=String(p.playerName||'PLAYER').toUpperCase();
-  let nameSize=31;pdf.setText('');pdf.setFont('helvetica','bold');pdf.setFontSize(nameSize);
+  let nameSize=31;pdf.setFont('helvetica','bold');pdf.setFontSize(nameSize);
   while(pdf.getTextWidth(playerName)>infoW-8&&nameSize>17){nameSize-=1;pdf.setFontSize(nameSize)}
   const nameLines=pdf.splitTextToSize(playerName,infoW-8).slice(0,2);
   pdf.setTextColor(255,255,255);pdf.text(nameLines,centerX,68,{align:'center',maxWidth:infoW-8,lineHeightFactor:1.05});
