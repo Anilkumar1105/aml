@@ -71,21 +71,26 @@ function renderSets(){
 async function downloadSetPDF(st){
  if(!st)return toast('Set not found','Please refresh the set list.','warning');
  if(!window.jspdf?.jsPDF)return toast('PDF library unavailable','Connect to the internet and reload the admin page to load the PDF generator.','error');
+ // Read-only export: use the existing set's playerIds in their current order.
+ // This function never creates, edits, reorders, or deletes sets or auction records.
  const setPlayers=(st.playerIds||[]).map(id=>players.find(p=>p.id===id)).filter(Boolean);
  if(!setPlayers.length)return toast('No players in set',`${st.name} has no player records available.`, 'info');
  const {jsPDF}=window.jspdf;
- const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
- const W=210,H=297,ink=[13,27,42],gold=[245,190,65];
+ // 16:9 landscape slide, designed to fill a laptop/LED display without portrait letterboxing.
+ const W=297,H=167.0625;
+ const pdf=new jsPDF({orientation:'landscape',unit:'mm',format:[W,H],compress:true});
+ const ink=[7,19,33],panel=[13,34,49],gold=[245,190,65];
  for(let i=0;i<setPlayers.length;i++){
   const p=setPlayers[i];
-  if(i>0)pdf.addPage('a4','portrait');
-  // Full-page dark presentation sheet, one player per page for laptop/LED viewing.
+  if(i>0)pdf.addPage([W,H],'landscape');
   pdf.setFillColor(...ink);pdf.rect(0,0,W,H,'F');
-  pdf.setFillColor(...gold);pdf.rect(0,0,W,5,'F');
-  pdf.setTextColor(...gold);pdf.setFont('helvetica','bold');pdf.setFontSize(12);
-  pdf.text('ADHITYA MEMORIAL LEAGUE',W/2,17,{align:'center'});
-  pdf.setDrawColor(100,115,130);pdf.setLineWidth(.35);pdf.line(18,23,W-18,23);
-  const imageX=12,imageY=29,imageW=W-24,imageH=211;
+  pdf.setFillColor(...gold);pdf.rect(0,0,W,3.2,'F');
+  // Subtle right-side panel and clean horizontal composition.
+  pdf.setFillColor(...panel);pdf.rect(174,3.2,W-174,H-3.2,'F');
+  pdf.setTextColor(...gold);pdf.setFont('helvetica','bold');pdf.setFontSize(10);
+  pdf.text('ADHITYA MEMORIAL LEAGUE',W/2,13,{align:'center'});
+  pdf.setDrawColor(91,111,128);pdf.setLineWidth(.3);pdf.line(12,18,W-12,18);
+  const imageX=10,imageY=24,imageW=153,imageH=132;
   const data=p.photoDataUrl||'';
   let added=false;
   if(data&&/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(data)){
@@ -101,22 +106,27 @@ async function downloadSetPDF(st){
   }
   if(!added){
    pdf.setFillColor(35,49,64);pdf.roundedRect(imageX,imageY,imageW,imageH,2,2,'F');
-   pdf.setTextColor(190,198,207);pdf.setFont('helvetica','normal');pdf.setFontSize(15);
-   pdf.text('PLAYER PHOTO NOT AVAILABLE',W/2,imageY+imageH/2,{align:'center'});
+   pdf.setTextColor(190,198,207);pdf.setFont('helvetica','normal');pdf.setFontSize(13);
+   pdf.text('PLAYER PHOTO NOT AVAILABLE',imageX+imageW/2,imageY+imageH/2,{align:'center'});
   }
-  pdf.setDrawColor(...gold);pdf.setLineWidth(.7);pdf.line(18,248,W-18,248);
-  pdf.setTextColor(255,255,255);pdf.setFont('helvetica','bold');
+  // Right-side player details are intentionally oversized for a small LED screen.
+  const infoX=181,infoW=105,centerX=infoX+infoW/2;
+  pdf.setTextColor(...gold);pdf.setFont('helvetica','bold');pdf.setFontSize(9);
+  pdf.text('PLAYER ON THE BLOCK',centerX,43,{align:'center'});
   const playerName=String(p.playerName||'PLAYER').toUpperCase();
-  let nameSize=28;pdf.setFontSize(nameSize);
-  while(pdf.getTextWidth(playerName)>W-30&&nameSize>15){nameSize-=1;pdf.setFontSize(nameSize)}
-  const nameLines=pdf.splitTextToSize(playerName,W-30).slice(0,2);
-  pdf.text(nameLines,W/2,266,{align:'center'});
-  pdf.setTextColor(...gold);pdf.setFontSize(17);
-  pdf.text(`JERSEY  #${p.jerseyNumber??'—'}`,W/2,285,{align:'center'});
+  let nameSize=31;pdf.setText('');pdf.setFont('helvetica','bold');pdf.setFontSize(nameSize);
+  while(pdf.getTextWidth(playerName)>infoW-8&&nameSize>17){nameSize-=1;pdf.setFontSize(nameSize)}
+  const nameLines=pdf.splitTextToSize(playerName,infoW-8).slice(0,2);
+  pdf.setTextColor(255,255,255);pdf.text(nameLines,centerX,68,{align:'center',maxWidth:infoW-8,lineHeightFactor:1.05});
+  pdf.setDrawColor(...gold);pdf.setLineWidth(.8);pdf.line(190,105,277,105);
+  pdf.setTextColor(...gold);pdf.setFont('helvetica','bold');pdf.setFontSize(12);
+  pdf.text('JERSEY',centerX,120,{align:'center'});
+  pdf.setTextColor(255,255,255);pdf.setFontSize(31);
+  pdf.text(`#${p.jerseyNumber??'—'}`,centerX,146,{align:'center'});
  }
  const safeName=String(st.name||'set').replace(/[^\w-]+/g,'-').replace(/^-|-$/g,'');
- pdf.save(`AML-${safeName}-LED-Player-Slides.pdf`);
- toast('LED player PDF downloaded',`${st.name}: ${setPlayers.length} full-page player slides.`, 'success');
+ pdf.save(`AML-${safeName}-Widescreen-Player-Slides.pdf`);
+ toast('Widescreen player PDF downloaded',`${st.name}: ${setPlayers.length} horizontal 16:9 player slides.`, 'success');
 }
 function renderManualSetSelect(){const el=$('#manualSetSelect');if(!el)return;const current=el.value||config.currentSetId||'';el.innerHTML=sets.map(st=>`<option value="${esc(st.id)}">${esc(st.name)} (${String(st.order||1).padStart(2,'0')})</option>`).join('')||'<option value="">No sets created</option>';if(sets.some(st=>st.id===current))el.value=current;else if(config.currentSetId&&sets.some(st=>st.id===config.currentSetId))el.value=config.currentSetId;}
 async function runSelectedSet(){const setId=$('#manualSetSelect').value;const st=sets.find(x=>x.id===setId);if(!st)return toast('Choose a set','Create or select a player set first.','warning');if(config.currentPlayerId&&!config.currentResult)return toast('Finish current player','Mark the current player SOLD or UNSOLD before switching sets.','warning');const available=players.filter(p=>(st.playerIds||[]).includes(p.id)&&(!entries[p.id]||entries[p.id].status==='available'));if(!available.length)return toast('No available players',`${st.name} has no remaining available players.`, 'info');if(config.runPhase==='unsold'){await updateDoc(ref('auctionConfig','main'),{runPhase:'sets',updatedAt:serverTimestamp()});config={...config,runPhase:'sets'};}const chosen=randomItem(available);await selectPlayer(chosen.id,st.id);toast('Set selected',`${st.name} is now running.`, 'success');}
